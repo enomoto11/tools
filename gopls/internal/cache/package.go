@@ -69,6 +69,38 @@ type syntaxPackage struct {
 
 	testsOnce sync.Once
 	_tests    *testfuncs.Index // only used by the tests method
+
+	// memos holds values derived from this package by other gopls
+	// packages, whose types are not visible here; see [Package.Memoize].
+	memosMu sync.Mutex
+	memos   map[any]any
+}
+
+// Memoize returns the value computed by compute for this package, computing it
+// at most once for the lifetime of the package's type information.
+//
+// It allows a client to memoize a derived index (such as the gRPC service
+// table of golang.grpcTable) without having to declare its type here, and
+// without having to worry about invalidation: the value is discarded along
+// with the type-checked package that produced it.
+//
+// key must be a comparable value uniquely identifying the kind of the derived
+// value; by convention it is a value of an unexported named type declared by
+// the client, such as grpcTableKey{}.
+//
+// compute must not call Memoize, on this or any other package.
+func (p *Package) Memoize(key any, compute func() any) any {
+	p.pkg.memosMu.Lock()
+	defer p.pkg.memosMu.Unlock()
+	if v, ok := p.pkg.memos[key]; ok {
+		return v
+	}
+	v := compute()
+	if p.pkg.memos == nil {
+		p.pkg.memos = make(map[any]any)
+	}
+	p.pkg.memos[key] = v
+	return v
 }
 
 func (p *syntaxPackage) xrefs(enc *objectpath.Encoder) *xrefs.Index {

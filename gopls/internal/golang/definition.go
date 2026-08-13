@@ -13,6 +13,7 @@ import (
 	"go/token"
 	"go/types"
 	"regexp"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/gopls/internal/cache"
@@ -200,10 +201,24 @@ func Definition(ctx context.Context, snapshot *cache.Snapshot, fh file.Handle, r
 		}
 	}
 
+	// Handle the case where the cursor is on a method of a gRPC client
+	// interface: report the server-side implementations first, followed by the
+	// ordinary destination. (Disabled by default; see grpcnav.go.)
+	grpcLocs, err := grpcServerImplementations(ctx, snapshot, pkg.FileSet(), obj)
+	if err != nil {
+		return nil, err // context cancelled
+	}
+
 	// Finally, map the object position.
 	loc, err := ObjectLocation(ctx, pkg.FileSet(), snapshot, obj)
 	if err != nil {
 		return nil, err
+	}
+	if len(grpcLocs) > 0 {
+		if slices.Contains(grpcLocs, loc) {
+			return grpcLocs, nil
+		}
+		return append(grpcLocs, loc), nil
 	}
 	return []protocol.Location{loc}, nil
 }

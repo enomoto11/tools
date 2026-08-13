@@ -120,6 +120,7 @@ func DefaultOptions(overrides ...func(*Options)) *Options {
 						SymbolMatcher:  SymbolFastFuzzy,
 						SymbolStyle:    DynamicSymbols,
 						SymbolScope:    AllSymbolScope,
+						GrpcNavigation: GrpcNavigationOff,
 					},
 					CompletionOptions: CompletionOptions{
 						Matcher:                        Fuzzy,
