@@ -126,7 +126,17 @@ func implementationsMsets(ctx context.Context, snapshot *cache.Snapshot, pkg *ca
 	if err != nil {
 		return err
 	}
+	return implementationsForObject(ctx, snapshot, pkg.FileSet(), obj, rel, yield)
+}
 
+// implementationsForObject is the part of [implementationsMsets] that depends
+// only on the query object, not on the package in which the query was posed.
+//
+// obj must be a type name or method, and its position (if valid) must be
+// described by fset.
+//
+// It is shared by [implementationsMsets] and [grpcServerImplementations].
+func implementationsForObject(ctx context.Context, snapshot *cache.Snapshot, fset *token.FileSet, obj types.Object, rel methodsets.TypeRelation, yield implYieldFunc) error {
 	// If the resulting object has a position, we can expand the search to types
 	// in the declaring package(s). In this case, we must re-type check these
 	// packages in the same realm.
@@ -136,7 +146,7 @@ func implementationsMsets(ctx context.Context, snapshot *cache.Snapshot, pkg *ca
 		localPkgs  []*cache.Package
 	)
 	if obj.Pos().IsValid() { // no local package for error or error.Error
-		declPosn := safetoken.StartPosition(pkg.FileSet(), obj.Pos())
+		declPosn := safetoken.StartPosition(fset, obj.Pos())
 		declOffset = declPosn.Offset
 		// Type-check the declaring package (incl. variants) for use
 		// by the "local" search, which uses type information to
@@ -159,8 +169,6 @@ func implementationsMsets(ctx context.Context, snapshot *cache.Snapshot, pkg *ca
 			return err
 		}
 	}
-
-	pkg = nil // no longer used
 
 	// Is the selected identifier a type name or method?
 	// (For methods, report the corresponding method names.)

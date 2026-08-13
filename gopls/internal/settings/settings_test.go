@@ -181,6 +181,53 @@ func TestOptions_Set(t *testing.T) {
 			},
 		},
 		{
+			name:  "grpcNavigation",
+			value: "serverImplementation",
+			check: func(o Options) bool {
+				return o.GrpcNavigation == GrpcNavigationServerImplementation
+			},
+		},
+		{
+			name:      "grpcNavigation",
+			value:     "on",
+			wantError: true,
+			check: func(o Options) bool {
+				return o.GrpcNavigation == ""
+			},
+		},
+		{
+			name:  "grpcServices",
+			value: []any{"user", "billing"},
+			check: func(o Options) bool {
+				return len(o.GrpcServices) == 2 && o.GrpcServices[0] == "user"
+			},
+		},
+		{
+			name:  "grpcImplementationDirs",
+			value: []any{"./services/${service}/internal/handler/**", "adapter/"},
+			check: func(o Options) bool {
+				return len(o.GrpcImplementationDirs) == 2 &&
+					o.GrpcImplementationDirs[0] == "services/${service}/internal/handler/**" &&
+					o.GrpcImplementationDirs[1] == "adapter"
+			},
+		},
+		{
+			name:      "grpcImplementationDirs",
+			value:     []any{"/abs/path/**"},
+			wantError: true,
+			check: func(o Options) bool {
+				return len(o.GrpcImplementationDirs) == 0
+			},
+		},
+		{
+			name:      "grpcImplementationDirs",
+			value:     []any{""},
+			wantError: true,
+			check: func(o Options) bool {
+				return len(o.GrpcImplementationDirs) == 0
+			},
+		},
+		{
 			name: "annotations",
 			value: map[string]any{
 				"Nil":      false,
